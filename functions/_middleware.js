@@ -51,7 +51,16 @@ export async function onRequest(context) {
 
   const cookie = request.headers.get("cookie") || "";
   const authed = cookie.split(";").some((c) => c.trim() === `${COOKIE}=${expected}`);
-  if (authed) return next();
+  if (authed) {
+    const res = await next();
+    const ct = res.headers.get("content-type") || "";
+    if (ct.includes("text/html")) {
+      return new HTMLRewriter()
+        .on("body", { element(el) { el.append('<script src="/js/frames.js" defer></script>', { html: true }); } })
+        .transform(res);
+    }
+    return res;
+  }
 
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/data/")) {
     return new Response("unauthorized", { status: 401, headers: { "cache-control": "no-store" } });
