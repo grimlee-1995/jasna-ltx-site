@@ -80,8 +80,12 @@ export async function onRequest(context) {
   const authed = cookie.split(";").some((c) => c.trim() === `${COOKIE}=${expected}`);
   if (authed) {
     if (url.pathname === "/data/movies.json") {
-      const merged = await mergedMovies(context);
-      if (merged) return merged;
+      try {
+        const merged = await mergedMovies(context);
+        if (merged) return merged;
+      } catch (e) {
+        return new Response("merge error: " + String(e && e.message || e), { status: 500 });
+      }
     }
     const res = await next();
     const ct = res.headers.get("content-type") || "";
