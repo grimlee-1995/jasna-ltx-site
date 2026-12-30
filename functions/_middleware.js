@@ -42,7 +42,7 @@ export async function onRequest(context) {
         status: 302,
         headers: {
           location: "/",
-          "set-cookie": `${COOKIE}=${expected}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`,
+          "set-cookie": `${COOKIE}=${expected}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${60 * 60 * 24 * 30}`,
         },
       });
     }
