@@ -27,6 +27,33 @@ ${error ? "<p>密码不对，再试一次</p>" : ""}
   );
 }
 
+
+async function mergedMovies(context) {
+  const { request, env } = context;
+  const origin = new URL(request.url).origin;
+  const get = async (path) => {
+    const r = await env.ASSETS.fetch(new Request(origin + path));
+    return r.ok ? r.json() : null;
+  };
+  const base = await get("/data/movies.json");
+  if (!base) return null;
+  const seen = new Set(base.items.map((i) => i.code));
+  const parts = await Promise.all([1,2,3,4,5,6].map((n) => get(`/data/backfill-${n}.json`)));
+  for (const part of parts) {
+    if (!part) continue;
+    for (const it of part.items) {
+      if (!seen.has(it.code)) { seen.add(it.code); base.items.push(it); }
+    }
+  }
+  base.items.sort((a, b) => (b.added_at || 0) - (a.added_at || 0));
+  const counts = new Map();
+  for (const i of base.items) for (const a of i.actors || []) counts.set(a, (counts.get(a) || 0) + 1);
+  base.actors = [...counts.entries()].sort((x, y) => y[1] - x[1]).map((e) => e[0]);
+  return new Response(JSON.stringify(base), {
+    headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" },
+  });
+}
+
 export async function onRequest(context) {
   const { request, env, next } = context;
   const password = env.SITE_PASSWORD;
@@ -52,6 +79,10 @@ export async function onRequest(context) {
   const cookie = request.headers.get("cookie") || "";
   const authed = cookie.split(";").some((c) => c.trim() === `${COOKIE}=${expected}`);
   if (authed) {
+    if (url.pathname === "/data/movies.json") {
+      const merged = await mergedMovies(context);
+      if (merged) return merged;
+    }
     const res = await next();
     const ct = res.headers.get("content-type") || "";
     if (ct.includes("text/html")) {
