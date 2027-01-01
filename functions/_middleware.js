@@ -31,7 +31,7 @@ ${error ? "<p>密码不对，再试一次</p>" : ""}
 async function mergedMovies(context) {
   const { request, env } = context;
   if (env.LTX_KV) {
-    const cached = await env.LTX_KV.get("merged-movies-v2");
+    const cached = await env.LTX_KV.get("merged-movies-v3");
     if (cached) return new Response(cached, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=1800" } });
   }
   const origin = new URL(request.url).origin;
@@ -65,8 +65,10 @@ async function mergedMovies(context) {
   for (const i of base.items) for (const a of i.actors || []) counts.set(a, (counts.get(a) || 0) + 1);
   base.actors = [...counts.entries()].sort((x, y) => y[1] - x[1]).map((e) => e[0]);
   for (const it of base.items) {
-    if (it.link && it.links && it.links.length === 1 && it.links[0] === it.link) delete it.links;
-    delete it.url; delete it.rawScore; delete it.pending_links;
+    if (it.link && !it.links) it.links = [it.link];
+    if (!it.links) it.links = [];
+    if (!it.pending_links) it.pending_links = [];
+    delete it.url; delete it.rawScore;
     if (!it.pending) delete it.pending;
     if (!it.linkPending) delete it.linkPending;
     if (!it.missing) delete it.missing;
@@ -78,7 +80,7 @@ async function mergedMovies(context) {
     if (it.likers && !it.likers.length) delete it.likers;
   }
   const body = JSON.stringify(base);
-  if (env.LTX_KV) context.waitUntil(env.LTX_KV.put("merged-movies-v2", body, { expirationTtl: 1800 }));
+  if (env.LTX_KV) context.waitUntil(env.LTX_KV.put("merged-movies-v3", body, { expirationTtl: 1800 }));
   return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=1800" } });
 }
 
