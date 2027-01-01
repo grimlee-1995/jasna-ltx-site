@@ -31,7 +31,7 @@ ${error ? "<p>密码不对，再试一次</p>" : ""}
 async function mergedMovies(context) {
   const { request, env } = context;
   if (env.LTX_KV) {
-    const cached = await env.LTX_KV.get("merged-movies-v3");
+    const cached = await env.LTX_KV.get("merged-movies-v4");
     if (cached) return new Response(cached, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=1800" } });
   }
   const origin = new URL(request.url).origin;
@@ -68,19 +68,9 @@ async function mergedMovies(context) {
     if (it.link && !it.links) it.links = [it.link];
     if (!it.links) it.links = [];
     if (!it.pending_links) it.pending_links = [];
-    delete it.url; delete it.rawScore;
-    if (!it.pending) delete it.pending;
-    if (!it.linkPending) delete it.linkPending;
-    if (!it.missing) delete it.missing;
-    if (!it.waiting) delete it.waiting;
-    if (it.series && !it.series.length) delete it.series;
-    if (it.lists && !it.lists.length) delete it.lists;
-    if (it.comments && !it.comments.length) delete it.comments;
-    if (it.people && !it.people.length) delete it.people;
-    if (it.likers && !it.likers.length) delete it.likers;
   }
   const body = JSON.stringify(base);
-  if (env.LTX_KV) context.waitUntil(env.LTX_KV.put("merged-movies-v3", body, { expirationTtl: 1800 }));
+  if (env.LTX_KV) context.waitUntil(env.LTX_KV.put("merged-movies-v4", body, { expirationTtl: 1800 }));
   return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=1800" } });
 }
 
