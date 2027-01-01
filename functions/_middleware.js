@@ -45,6 +45,17 @@ async function mergedMovies(context) {
       if (!seen.has(it.code)) { seen.add(it.code); base.items.push(it); }
     }
   }
+  const linkParts = await Promise.all([1,2,3,4].map((n) => get(`/data/links-${n}.json`)));
+  const linkMap = Object.assign({}, ...linkParts.filter(Boolean));
+  for (const it of base.items) {
+    if (!it.link && !(it.links && it.links.length) && linkMap[it.code]) {
+      it.link = linkMap[it.code];
+      it.links = [linkMap[it.code]];
+      it.linkType = linkMap[it.code].startsWith("ed2k://") ? "ed2k" : "magnet";
+      it.linkPending = false;
+      it.pending = false;
+    }
+  }
   base.items.sort((a, b) => (b.added_at || 0) - (a.added_at || 0));
   const counts = new Map();
   for (const i of base.items) for (const a of i.actors || []) counts.set(a, (counts.get(a) || 0) + 1);
