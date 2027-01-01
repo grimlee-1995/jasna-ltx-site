@@ -30,6 +30,10 @@ ${error ? "<p>密码不对，再试一次</p>" : ""}
 
 async function mergedMovies(context) {
   const { request, env } = context;
+  if (env.LTX_KV) {
+    const cached = await env.LTX_KV.get("merged-movies-v1");
+    if (cached) return new Response(cached, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=1800" } });
+  }
   const origin = new URL(request.url).origin;
   const get = async (path) => {
     const r = await env.ASSETS.fetch(new Request(origin + path));
@@ -60,9 +64,9 @@ async function mergedMovies(context) {
   const counts = new Map();
   for (const i of base.items) for (const a of i.actors || []) counts.set(a, (counts.get(a) || 0) + 1);
   base.actors = [...counts.entries()].sort((x, y) => y[1] - x[1]).map((e) => e[0]);
-  return new Response(JSON.stringify(base), {
-    headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" },
-  });
+  const body = JSON.stringify(base);
+  if (env.LTX_KV) context.waitUntil(env.LTX_KV.put("merged-movies-v1", body, { expirationTtl: 1800 }));
+  return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=1800" } });
 }
 
 export async function onRequest(context) {
